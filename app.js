@@ -242,8 +242,11 @@
   // Publicación con fecha de portada de un año posterior al actual: salió en línea antes de su volumen.
   const adelM = p => (p.y || 0) > ANIO_ACTUAL
     ? `<span class="adelanto" title="Fecha de portada ${p.y}, posterior al año actual: se publicó en línea antes de su volumen.">En línea antes de su volumen</span> · ` : ''
-  // El Top 10 muestra siempre el año anterior, el actual y el siguiente (más el histórico).
-  const ANIOS_TOP = [ANIO_ACTUAL - 1, ANIO_ACTUAL, ANIO_ACTUAL + 1]
+  // El Top 10 muestra el año anterior y el actual (más el histórico). El año siguiente
+  // solo aparece desde octubre, cuando Scopus empieza a indexar sus artículos en línea.
+  const ANIO_SIGUIENTE = ANIO_ACTUAL + 1
+  const VER_SIGUIENTE = new Date().getMonth() >= 9   // getMonth(): 9 = octubre
+  const ANIOS_TOP = [ANIO_ACTUAL - 1, ANIO_ACTUAL, ...(VER_SIGUIENTE ? [ANIO_SIGUIENTE] : [])]
   const metricasDeAnio = anio => {
     const m = new Map()
     Object.entries(D.porAutor).forEach(([id, idxs]) => {
@@ -1064,6 +1067,7 @@
             ${METRICAS_ORD.map(([k, et]) => optTop(k, et, MIN_PUBS_CP)).join('')}
           </select></span>
         </div></div>
+        ${VER_SIGUIENTE ? `<div class="top-nota" id="topNotaSig" style="display:none"><b>Ranking preliminar de ${ANIO_SIGUIENTE}.</b> Incluye solo las publicaciones con fecha de portada ${ANIO_SIGUIENTE} que Scopus ya registra, en línea antes de su volumen.</div>` : ''}
         <div id="destTopAnual"></div>
         <div id="destTop" style="display:none"></div></div></div>`
   }
@@ -1073,6 +1077,8 @@
     const dt = el('destTop'), dta = el('destTopAnual'), sm = el('topMetric'), sma = el('topMetricAnual')
     if (dt) dt.style.display = hist ? '' : 'none'
     if (dta) dta.style.display = hist ? 'none' : ''
+    const nota = el('topNotaSig')
+    if (nota) nota.style.display = !hist && estado.topAnio === ANIO_SIGUIENTE ? '' : 'none'
     if (sm && sm.parentElement) sm.parentElement.style.display = hist ? '' : 'none'
     if (sma && sma.parentElement) sma.parentElement.style.display = hist ? 'none' : ''
     document.querySelectorAll('.top-tab[data-tab]').forEach(b => {
