@@ -302,7 +302,7 @@
   ]
   const estado = {
     q: '', orden: 'P', area: '', soloVig: false, letra: '', pagina: 1,
-    topTab: 'anual', topAnio: ANIO_ACTUAL, topMetric: 'P', topMetricAnual: 'P', topSoloVig: false, pubMetric: 'recientes',
+    topTab: 'anual', topAnio: ANIO_ACTUAL, topMetric: 'P', topMetricAnual: 'P', topSoloVig: true, pubMetric: 'recientes',
     panTab: 'rev', perfilId: '', periodoPerfil: 'todo', modoQ: 'nombre',
   }
   const POR_PAGINA = 20
@@ -1067,7 +1067,7 @@
             ${METRICAS_ORD.map(([k, et]) => optTop(k, et, MIN_PUBS_CP)).join('')}
           </select></span>
         </div></div>
-        ${VER_SIGUIENTE ? `<div class="top-nota" id="topNotaSig" style="display:none"><b>Ranking preliminar de ${ANIO_SIGUIENTE}.</b> Incluye solo las publicaciones con fecha de portada ${ANIO_SIGUIENTE} que Scopus ya registra, en línea antes de su volumen.</div>` : ''}
+        ${VER_SIGUIENTE ? `<div class="top-nota" id="topNotaSig" style="display:none"><b>Ranking preliminar de ${ANIO_SIGUIENTE}.</b> Reúne los trabajos de ${ANIO_SIGUIENTE} que Scopus ya muestra en línea, antes de que se publique su volumen. Las posiciones pueden cambiar conforme avance el año.</div>` : ''}
         <div id="destTopAnual"></div>
         <div id="destTop" style="display:none"></div></div></div>`
   }
