@@ -1029,6 +1029,19 @@ h3 {
   border-color: var(--g2);
 }
 
+/* Top 10 de la portada: cuatro botones, en móvil como cuadrícula de 2 x 2. */
+@media (max-width: 620px) {
+  .top-tabs.top-tabs-rank {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .top-tabs-rank .top-tab {
+    justify-content: center;
+  }
+}
+
 .dir-tit {
   font-size: var(--fs-lg);
   color: var(--g1);

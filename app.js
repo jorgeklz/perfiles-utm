@@ -242,10 +242,12 @@
   // Publicación con fecha de portada de un año posterior al actual: salió en línea antes de su volumen.
   const adelM = p => (p.y || 0) > ANIO_ACTUAL
     ? `<span class="adelanto" title="Fecha de portada ${p.y}, posterior al año actual: se publicó en línea antes de su volumen.">En línea antes de su volumen</span> · ` : ''
-  const ANUAL = (() => {
+  // El Top 10 muestra siempre el año anterior, el actual y el siguiente (más el histórico).
+  const ANIOS_TOP = [ANIO_ACTUAL - 1, ANIO_ACTUAL, ANIO_ACTUAL + 1]
+  const metricasDeAnio = anio => {
     const m = new Map()
     Object.entries(D.porAutor).forEach(([id, idxs]) => {
-      const yp = idxs.map(i => D.pubs[i]).filter(p => p && p.y === ANIO_ACTUAL)
+      const yp = idxs.map(i => D.pubs[i]).filter(p => p && p.y === anio)
       if (!yp.length) return
       const cits = yp.map(p => p.c || 0)
       const P = yp.length
@@ -269,7 +271,8 @@
       })
     })
     return m
-  })()
+  }
+  const ANUAL = new Map(ANIOS_TOP.map(y => [y, metricasDeAnio(y)]))
 
   // stopwords para "temas recurrentes" de los títulos
   const STOP = new Set(('de la el en y a los las del un una para con por que su al es una on of the and in to for with a an from using based study analysis new'
@@ -296,7 +299,7 @@
   ]
   const estado = {
     q: '', orden: 'P', area: '', soloVig: false, letra: '', pagina: 1,
-    topTab: 'anual', topMetric: 'P', topMetricAnual: 'P', topSoloVig: false, pubMetric: 'recientes',
+    topTab: 'anual', topAnio: ANIO_ACTUAL, topMetric: 'P', topMetricAnual: 'P', topSoloVig: false, pubMetric: 'recientes',
     panTab: 'rev', perfilId: '', periodoPerfil: 'todo', modoQ: 'nombre',
   }
   const POR_PAGINA = 20
@@ -520,7 +523,9 @@
       pintarTop(); pintarTopAnual()
     })
     document.querySelectorAll('.top-tab[data-tab]').forEach(b => b.addEventListener('click', () => {
-      estado.topTab = b.dataset.tab; aplicarTopTab()
+      estado.topTab = b.dataset.tab
+      if (b.dataset.anio) { estado.topAnio = Number(b.dataset.anio); pintarTopAnual() }
+      aplicarTopTab()
     }))
     aplicarTopTab()
 
@@ -1039,11 +1044,11 @@
     return `<div class="destacados">
       <div class="panel">
         <h2 class="dir-tit">Top 10 investigadores</h2>
-        <div class="ayuda-filtros">Elija entre el ranking del año en curso y el histórico, y ordene por el indicador que prefiera.</div>
+        <div class="ayuda-filtros">Elija el ranking de un año o el histórico, y ordene por el indicador que prefiera.</div>
         <div class="top-cab">
-        <div class="top-tabs">
-          <button class="top-tab on" data-tab="anual">${ico('fecha')}<span>Top 10 del año ${ANIO_ACTUAL}</span></button>
-          <button class="top-tab" data-tab="hist">${ico('h')}<span>Top 10 histórico</span></button>
+        <div class="top-tabs top-tabs-rank">
+          ${ANIOS_TOP.map(y => `<button type="button" class="top-tab" data-tab="anual" data-anio="${y}">${ico('fecha')}<span>Top 10 - año ${y}</span></button>`).join('\n          ')}
+          <button type="button" class="top-tab" data-tab="hist">${ico('h')}<span>Top 10 - histórico</span></button>
         </div>
         <div class="top-cab-der">
           <div class="filtro-zona top-filtro-zona">
@@ -1070,8 +1075,11 @@
     if (dta) dta.style.display = hist ? 'none' : ''
     if (sm && sm.parentElement) sm.parentElement.style.display = hist ? '' : 'none'
     if (sma && sma.parentElement) sma.parentElement.style.display = hist ? 'none' : ''
-    document.querySelectorAll('.top-tab[data-tab]').forEach(b =>
-      b.classList.toggle('on', (b.dataset.tab === 'anual') === !hist))
+    document.querySelectorAll('.top-tab[data-tab]').forEach(b => {
+      const activo = hist ? b.dataset.tab === 'hist' : Number(b.dataset.anio) === estado.topAnio
+      b.classList.toggle('on', activo)
+      b.setAttribute('aria-pressed', activo ? 'true' : 'false')
+    })
   }
   const ETQ_TOP = Object.fromEntries(METRICAS_ORD.map(([k, , u]) => [k, u]))
   // Asigna puesto con empate (1, 2, 3, 3, 5...): quienes comparten el valor mostrado
@@ -1133,18 +1141,19 @@
   }
   function itemTopAnual(id, r, puesto, medalla, m) {
     const a = porId.get(id)
+    const anio = estado.topAnio
     const val = fmtInd(m, r[m])
-    const pubs = (D.porAutor[id] || []).map(i => D.pubs[i]).filter(p => p && p.y === ANIO_ACTUAL)
+    const pubs = (D.porAutor[id] || []).map(i => D.pubs[i]).filter(p => p && p.y === anio)
     const etqPub = r.P === 1 ? 'Pub.' : 'Pubs.'
     return `<div class="destacado">${badgePuesto(puesto, medalla)}${avatar(a)}
       <div class="dn"><a href="#/autor/${encodeURIComponent(a.id)}">${esc(a.n)}</a>
-        <small>${subTopHTML(m, r, val, a.h, ` en ${ANIO_ACTUAL}`)}</small>${desgloseCuartilHTML(pubs, r.P)}${notaExUtm(a)}</div>
-      <div class="dm pub-link" data-cat="autorPubsAnio" data-val="${esc(id)}" title="Ver las publicaciones de ${ANIO_ACTUAL}"><b>${num(r.P)}</b>${etqPub}</div></div>`
+        <small>${subTopHTML(m, r, val, a.h, ` en ${anio}`)}</small>${desgloseCuartilHTML(pubs, r.P)}${notaExUtm(a)}</div>
+      <div class="dm pub-link" data-cat="autorPubsAnio" data-val="${esc(id)}|${anio}" title="Ver las publicaciones de ${anio}"><b>${num(r.P)}</b>${etqPub}</div></div>`
   }
   function pintarTopAnual() {
     const cont = document.getElementById('destTopAnual'); if (!cont) return
     const m = estado.topMetricAnual
-    const todos = [...ANUAL.entries()].filter(([id]) => {
+    const todos = [...(ANUAL.get(estado.topAnio) || new Map()).entries()].filter(([id]) => {
       const au = porId.get(id)
       return au && (!estado.topSoloVig || !au.xu)
     })
@@ -1156,7 +1165,7 @@
     cont.innerHTML = arr.length
       ? conPuestos(arr, ([, r]) => fmtInd(m, r[m]), ([, r]) => Number(r[m]) || 0)
         .map(({ item: [id, r], puesto, medalla }) => itemTopAnual(id, r, puesto, medalla, m)).join('')
-      : `<div style="color:var(--texto3);font-size:var(--fs-sm);padding:8px 2px">Sin publicaciones registradas en ${ANIO_ACTUAL} todavía.</div>`
+      : `<div style="color:var(--texto3);font-size:var(--fs-sm);padding:8px 2px">Sin publicaciones registradas en ${estado.topAnio} todavía.</div>`
   }
   function pintarRecientes() {
     const cont = document.getElementById('destPubs'); if (!cont) return
@@ -5097,16 +5106,17 @@
       lista = listaCat(fuente, cat, val); titulo = tituloCat(cat, val); color = q12 ? COLQ.Q1 : (COLQ[q] || '#2e8a1f')
       opts = { sub: 'Cuartil SJR en ' + y, valorHtml: (q12 ? 'Q1 y Q2' : 'Cuartil ' + esc(q)) + ' · ' + esc(y) }
     }
-    // Top 10 del landing: publicaciones del autor (histórico y del año en curso).
+    // Top 10 del landing: publicaciones del autor (histórico o de un año).
     else if (cat === 'autorPubs') {
       lista = (D.porAutor[val] || []).map(i => D.pubs[i]).filter(Boolean)
       const co = porId.get(val); titulo = co ? co.n : val
       opts = { sub: 'Investigador UTM · Historial', valorHtml: esc(titulo) }
     }
     else if (cat === 'autorPubsAnio') {
-      lista = (D.porAutor[val] || []).map(i => D.pubs[i]).filter(p => p && p.y === ANIO_ACTUAL)
-      const co = porId.get(val); titulo = (co ? co.n : val) + ' · ' + ANIO_ACTUAL
-      opts = { sub: 'Investigador UTM · Año ' + ANIO_ACTUAL, valorHtml: esc(co ? co.n : val) }
+      const [idAut, anio] = val.split('|')
+      lista = (D.porAutor[idAut] || []).map(i => D.pubs[i]).filter(p => p && p.y === Number(anio))
+      const co = porId.get(idAut); titulo = (co ? co.n : idAut) + ' · ' + anio
+      opts = { sub: 'Investigador UTM · Año ' + anio, valorHtml: esc(co ? co.n : idAut) }
     }
     else return
     opts.ctx = { cat, val }
