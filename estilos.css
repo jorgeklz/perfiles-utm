@@ -3631,6 +3631,101 @@ h3 {
   margin-bottom: 18px;
 }
 
+/* Publicaciones más citadas del perfil */
+.mc-fila {
+  gap: 14px;
+  padding: 12px 2px;
+}
+
+.mc-cuerpo {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 5px;
+  font-size: var(--fs-xs);
+  color: var(--texto3);
+}
+
+.mc-barra {
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 9px;
+  background: var(--sup2);
+}
+
+.mc-barra div {
+  height: 6px;
+  border-radius: 9px;
+  background: var(--g3);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.mc-cifra {
+  flex: 0 0 84px;
+  text-align: right;
+  font-size: var(--fs-2xs);
+  color: var(--texto3);
+}
+
+.mc-cifra b {
+  display: block;
+  font-size: var(--fs-xl);
+  color: var(--g1);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-cifra span {
+  display: block;
+}
+
+.mc-pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 12px;
+  font-size: var(--fs-xs);
+  color: var(--texto3);
+}
+
+.mc-todas {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 700 var(--fs-xs) 'Montserrat', sans-serif;
+  color: var(--g2);
+  cursor: pointer;
+}
+
+.mc-todas:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 620px) {
+  .mc-fila {
+    gap: 8px;
+  }
+
+  .mc-cifra {
+    flex-basis: 58px;
+  }
+}
+
+@media print {
+  .mc-todas {
+    display: none;
+  }
+}
+
 .evo-tit {
   font-size: var(--fs-sm);
   font-weight: 600;

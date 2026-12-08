@@ -1702,7 +1702,6 @@
     const porCitas = [...ps].filter(p => (p.c || 0) > 0).sort((a, b) => (b.c || 0) - (a.c || 0) || (b.y || 0) - (a.y || 0))
     const rec = [...ps].sort((a, b) => claveFecha(b).localeCompare(claveFecha(a)))
     const poner = (et, ic, p, extra) => { if (p) cand.push({ et, ic, p, extra: extra ? extra(p) : '' }) }
-    poner('Más citada', 'citas', porCitas[0])
     const q1 = rec.filter(p => p.q === 'Q1')
     if (q1.length) poner('Más reciente en Q1', 'reciente', q1[0])
     else poner('Más reciente en Q2', 'reciente', rec.find(p => p.q === 'Q2'))
@@ -1717,20 +1716,54 @@
       if (previa) { previa.ets.push(c.et); if (c.extra && !previa.extra) previa.extra = c.extra }
       else res.push({ ets: [c.et], ic: c.ic, p: c.p, extra: c.extra })
     })
-    res.forEach(r => {
-      const ets = r.ets.includes('Más citada') && r.ets.includes('Más citada como primer autor')
-        ? ['Más citada y como primer autor', ...r.ets.filter(e => e !== 'Más citada' && e !== 'Más citada como primer autor')]
-        : r.ets
-      r.et = ets.join(' · ')
-    })
+    res.forEach(r => { r.et = r.ets.join(' · ') })
     return res
   }
+  // ---------- publicaciones más citadas del investigador ----------
+  const MAS_CITADAS_N = 5
+  function masCitadasHTML(ps) {
+    const conCitas = ps.filter(p => (p.c || 0) > 0)
+      .sort((a, b) => (b.c || 0) - (a.c || 0) || (b.y || 0) - (a.y || 0))
+    if (ps.length < 2 || !conCitas.length) return ''
+    const top = conCitas.slice(0, MAS_CITADAS_N)
+    const max = top[0].c
+    const total = conCitas.reduce((s, p) => s + p.c, 0)
+    const suma = top.reduce((s, p) => s + p.c, 0)
+    const filas = conPuestos(top, p => num(p.c), p => p.c).map(({ item: p, puesto, medalla }) => {
+      const tasa = citasPorAnio(p)
+      return `<div class="destacado mc-fila">${badgePuesto(puesto, medalla)}
+        <div class="mc-cuerpo"><div class="dest-t">${linkPub(p, p.t)}</div>
+          <div class="mc-meta"><span>${p.y || 'N/D'}</span><span>${adelM(p)}${esc(fmtFuente(p.j) || 'N/D')}</span>${badgeQ(p.q)}${p.st ? `<span>${esc(p.st)}</span>` : ''}${esAbierta(p) ? '<span class="oa-tag">Acceso abierto</span>' : ''}${p.r ? '<span class="retirada" title="La revista o fuente fue retirada de Scopus (discontinued source).">⚑ Revista retirada de Scopus</span>' : ''}</div>
+          <div class="mc-barra" aria-hidden="true"><div style="width:${Math.max(2, Math.round(100 * p.c / max))}%"></div></div></div>
+        <div class="mc-cifra"><b>${num(p.c)}</b><span>${p.c === 1 ? 'cita' : 'citas'}</span>${tasa > 0 ? `<span>${dec(tasa, 1)} por año</span>` : ''}</div></div>`
+    }).join('')
+    const parte = conCitas.length > top.length
+      ? `Estas ${top.length} reúnen el ${Math.round(100 * suma / total)}% de las ${num(total)} citas del periodo.` : ''
+    const desc = top.length === 1 ? 'La publicación del investigador con citas en el periodo elegido.'
+      : `Las ${top.length} publicaciones del investigador con más citas en el periodo elegido.`
+    return `<div class="panel panel-dest panel-citadas">
+      <h2 class="dir-tit">Publicaciones más citadas</h2>
+      <div class="ayuda-filtros">${desc}</div>
+      <div>${filas}</div>
+      <div class="mc-pie"><span>${parte}</span>${ps.length > top.length ? '<button type="button" class="mc-todas" id="btnTodasCitadas">Ver todas ordenadas por citas ↓</button>' : ''}</div></div>`
+  }
+  function wireMasCitadas() {
+    const b = document.getElementById('btnTodasCitadas')
+    if (!b) return
+    b.addEventListener('click', () => {
+      const sel = document.getElementById('pubOrden')
+      const panel = document.getElementById('panelPubs')
+      if (sel) { sel.value = 'citadas'; sel.dispatchEvent(new Event('change')) }
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
+
   function destacadasHTML(ps, id) {
     const d = destacadasPubs(ps, id)
-    if (d.length < 2) return ''
+    if (!d.length) return ''
     return `<div class="panel panel-dest">
       <h2 class="dir-tit">Publicaciones destacadas</h2>
-      <div class="ayuda-filtros">Selección de los trabajos con mayor impacto, ritmo de citas o publicación reciente.</div>
+      <div class="ayuda-filtros">Selección por publicación reciente, impacto relativo y primera autoría.</div>
       <div class="dest-grid">${d.map(x => {
       const p = x.p
       const t = linkPub(p, p.t)
@@ -2130,6 +2163,7 @@
           ${kpi(pctOA + '%', 'Acceso abierto', per === 'todo' ? (R.oa && R.oa <= 100 ? puestoTxt(R.oa) : '') : etPer, AY.oa)}
         </div>
       </div>
+      ${masCitadasHTML(pubs)}
       ${destacadasHTML(pubs, a.id)}
 
       <div class="grid2">
@@ -2217,6 +2251,7 @@
     }
     observarGraficosLazy(grafRenders)
     wireEvolucion(clave => cargarGraf('evo-' + clave))
+    wireMasCitadas()
     wireCopiarEnlace()
     const POR_PAG_PANEL = 10
     paginar('coautCont', 'coautPager', coaut, coautRow, POR_PAG_PANEL)
