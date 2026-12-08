@@ -1729,9 +1729,9 @@
     const max = top[0].c
     const total = conCitas.reduce((s, p) => s + p.c, 0)
     const suma = top.reduce((s, p) => s + p.c, 0)
-    const filas = conPuestos(top, p => num(p.c), p => p.c).map(({ item: p, puesto, medalla }) => {
+    const filas = conPuestos(top, p => num(p.c), p => p.c).map(({ item: p, puesto }) => {
       const tasa = citasPorAnio(p)
-      return `<div class="destacado mc-fila">${badgePuesto(puesto, medalla)}
+      return `<div class="destacado mc-fila"><div class="rk">${puesto}</div>
         <div class="mc-cuerpo"><div class="dest-t">${linkPub(p, p.t)}</div>
           <div class="mc-meta"><span>${p.y || 'N/D'}</span><span>${adelM(p)}${esc(fmtFuente(p.j) || 'N/D')}</span>${badgeQ(p.q)}${p.st ? `<span>${esc(p.st)}</span>` : ''}${esAbierta(p) ? '<span class="oa-tag">Acceso abierto</span>' : ''}${p.r ? '<span class="retirada" title="La revista o fuente fue retirada de Scopus (discontinued source).">⚑ Revista retirada de Scopus</span>' : ''}</div>
           <div class="mc-barra" aria-hidden="true"><div style="width:${Math.max(2, Math.round(100 * p.c / max))}%"></div></div></div>
